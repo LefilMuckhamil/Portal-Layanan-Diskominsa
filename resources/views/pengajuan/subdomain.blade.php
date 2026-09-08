@@ -142,7 +142,7 @@
                     </div>
 
                     <div class="mb-4">
-                        <a href="{{ asset('docs/template-surat-permohonan-subdomain.docx') }}" class="group flex items-center justify-between gap-4 rounded-xl border-2 border-blue-100 bg-gradient-to-r from-blue-50 to-sky-50 hover:from-blue-100 hover:to-sky-100 transition-all px-5 py-4 shadow-sm">
+                        <a href="{{ asset('docs/'.rawurlencode('Surat Permohonan Sub-Layanan Subdomain.docx')) }}" download class="group flex items-center justify-between gap-4 rounded-xl border-2 border-blue-100 bg-gradient-to-r from-blue-50 to-sky-50 hover:from-blue-100 hover:to-sky-100 transition-all px-5 py-4 shadow-sm">
                             <div class="flex items-center gap-4 min-w-0">
                                 <div class="w-11 h-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-md shadow-blue-600/25">
                                     <i class="fa-solid fa-file-word"></i>
