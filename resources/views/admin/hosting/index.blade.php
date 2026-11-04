@@ -8,7 +8,6 @@
     <!-- Memanggil bagian Statistik -->
     @include('admin.hosting.partials.statistics')
 
-    <!-- Memanggil bagian Tabel dan Modal -->
     @include('admin.hosting.partials.table', ['users' => $users])
 
     <script>
