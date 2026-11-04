@@ -7,7 +7,6 @@
    
     @include('admin.cloud.partials.statistics')
 
-    <!-- Memanggil Partial Tabel -->
     @include('admin.cloud.partials.table')
 
     <script>
