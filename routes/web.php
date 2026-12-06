@@ -190,6 +190,28 @@ Route::middleware(['auth', 'auth.session', 'akun.aktif', IsAdmin::class, 'passwo
         $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $chatAktif = Setting::get('chat_global_aktif', '1') === '1';
 
+        $ambangTerlambat = [
+            'Pending' => now()->subDays(3),
+            'Proses' => now()->subDays(7),
+        ];
+
+        $pengajuanTerlambatQuery = Pengajuan::with(['layanan', 'pemohon'])
+            ->where(function ($query) use ($ambangTerlambat) {
+                $query->where(function ($query) use ($ambangTerlambat) {
+                    $query->where('status', 'Pending')
+                        ->where('status_updated_at', '<=', $ambangTerlambat['Pending']);
+                })->orWhere(function ($query) use ($ambangTerlambat) {
+                    $query->where('status', 'Proses')
+                        ->where('status_updated_at', '<=', $ambangTerlambat['Proses']);
+                });
+            });
+
+        $jumlahPengajuanTerlambat = (clone $pengajuanTerlambatQuery)->count();
+        $pengajuanTerlambat = (clone $pengajuanTerlambatQuery)
+            ->orderBy('status_updated_at')
+            ->limit(5)
+            ->get();
+
         $calendarParams = array_filter([
             'search' => $request->input('search'),
             'status' => $request->input('status'),
@@ -207,7 +229,8 @@ Route::middleware(['auth', 'auth.session', 'akun.aktif', IsAdmin::class, 'passwo
 
         return view('admin.dashboard', compact(
             'countWeb', 'countSubdomain', 'countHosting', 'countEmail', 'countTTE', 'countCloud', 'countBantuan',
-            'pengajuans', 'chatAktif', 'chartData', 'dateMulai', 'dateSelesai', 'tanggal', 'calendarParams'
+            'pengajuans', 'chatAktif', 'chartData', 'dateMulai', 'dateSelesai', 'tanggal', 'calendarParams',
+            'pengajuanTerlambat', 'jumlahPengajuanTerlambat'
         ));
     })->name('admin.dashboard');
 

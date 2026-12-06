@@ -15,11 +15,13 @@ use App\Models\PengajuanSubdomain;
 use App\Models\PengajuanTte;
 use App\Models\PengajuanWebsite;
 use App\Models\User;
+use App\Notifications\TiketStatusBerubahNotification;
 use Database\Seeders\LayananSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -974,6 +976,39 @@ class PortalFlowTest extends TestCase
             ->assertViewHas('countHosting', 1);
     }
 
+    public function test_dashboard_menampilkan_pengajuan_yang_melewati_batas_waktu_status(): void
+    {
+        $admin = $this->buatUser('admin', 'admin@acehbaratkab.go.id');
+        $user = $this->buatUser();
+
+        $pendingTerlambat = $this->buatPengajuan($user, 'WEB');
+        $pendingTerlambat->forceFill(['status_updated_at' => now()->subDays(4)])->save();
+
+        $prosesTerlambat = $this->buatPengajuan($user, 'WEB');
+        $prosesTerlambat->forceFill([
+            'status' => 'Proses',
+            'status_updated_at' => now()->subDays(8),
+        ])->save();
+
+        $pendingBelumTerlambat = $this->buatPengajuan($user, 'WEB');
+        $pendingBelumTerlambat->forceFill(['status_updated_at' => now()->subDays(2)])->save();
+
+        $prosesBelumTerlambat = $this->buatPengajuan($user, 'WEB');
+        $prosesBelumTerlambat->forceFill([
+            'status' => 'Proses',
+            'status_updated_at' => now()->subDays(6),
+        ])->save();
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertViewHas('jumlahPengajuanTerlambat', 2)
+            ->assertViewHas('pengajuanTerlambat', function ($items) use ($pendingTerlambat, $prosesTerlambat) {
+                return $items->pluck('id')->sort()->values()->all()
+                    === collect([$pendingTerlambat->id, $prosesTerlambat->id])->sort()->values()->all();
+            })
+            ->assertSee('Perlu Ditindaklanjuti');
+    }
+
     public function test_admin_dapat_memperbarui_progres_pengajuan_subdomain(): void
     {
         Storage::fake('local');
@@ -1008,6 +1043,32 @@ class PortalFlowTest extends TestCase
         $log = $latest->riwayatStatus()->latest('id')->first();
         $this->assertSame('Selesai', $log->status);
         $this->assertSame('Subdomain telah diaktifkan.', $log->catatan_admin);
+    }
+
+    public function test_perubahan_status_proses_mengirim_email_dan_memperbarui_waktu_status(): void
+    {
+        Notification::fake();
+
+        $admin = $this->buatUser('admin', 'admin@acehbaratkab.go.id');
+        $user = $this->buatUser();
+        $pengajuan = $this->buatPengajuan($user, 'WEB');
+        $waktuLama = now()->subDays(4);
+        $pengajuan->forceFill(['status_updated_at' => $waktuLama])->save();
+
+        $this->actingAs($admin)->put(route('admin.pengajuan.update', $pengajuan->id), [
+            'status' => 'Proses',
+            'catatan' => 'Sedang dikerjakan.',
+        ])->assertSessionHas('sukses');
+
+        $pengajuanTerbaru = $pengajuan->fresh();
+        $this->assertSame('Proses', $pengajuanTerbaru->status);
+        $this->assertTrue($pengajuanTerbaru->status_updated_at->greaterThan($waktuLama));
+
+        Notification::assertSentOnDemand(
+            TiketStatusBerubahNotification::class,
+            fn ($notification, $channels) => $notification->pengajuan->is($pengajuanTerbaru)
+                && in_array('mail', $channels, true)
+        );
     }
 
     public function test_form_pengajuan_terisi_otomatis_data_profil_asn(): void

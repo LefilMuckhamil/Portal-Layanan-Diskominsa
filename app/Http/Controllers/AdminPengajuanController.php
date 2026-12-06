@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\TiketDitolakNotification;
 use App\Notifications\TiketSelesaiNotification;
+use App\Notifications\TiketStatusBerubahNotification;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,9 @@ class AdminPengajuanController extends Controller
         }
 
         $pengajuan->status = $request->status;
+        if ($statusSebelumnya !== $request->status) {
+            $pengajuan->status_updated_at = now();
+        }
         $pengajuan->save();
 
         PengajuanLog::create([
@@ -875,6 +879,9 @@ class AdminPengajuanController extends Controller
             } elseif ($baru === 'Ditolak') {
                 Notification::route('mail', $targetEmail)
                     ->notify(new TiketDitolakNotification($pengajuan, $catatan));
+            } else {
+                Notification::route('mail', $targetEmail)
+                    ->notify(new TiketStatusBerubahNotification($pengajuan, $catatan));
             }
         } catch (\Throwable $e) {
             Log::warning('Gagal mengirim notifikasi perubahan status: '.$e->getMessage());

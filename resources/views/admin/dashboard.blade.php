@@ -113,6 +113,62 @@
 
     </div>
 
+    <section class="bg-white rounded-3xl p-6 mt-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-amber-100" aria-labelledby="pengajuan-terlambat-title">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+                <h3 id="pengajuan-terlambat-title" class="text-[14px] font-extrabold text-[#071E3D]">
+                    <i class="fa-solid fa-clock text-amber-500 mr-2"></i>Perlu Ditindaklanjuti
+                </h3>
+                <p class="text-[12px] text-gray-500 mt-1">Pending 3 hari atau Proses 7 hari sejak status terakhir diperbarui.</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold {{ $jumlahPengajuanTerlambat > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
+                {{ $jumlahPengajuanTerlambat }} pengajuan
+            </span>
+        </div>
+
+        @if($pengajuanTerlambat->isNotEmpty())
+            <div class="divide-y divide-gray-100">
+                @foreach($pengajuanTerlambat as $item)
+                    @php
+                        $serviceRoute = match($item->layanan?->kode) {
+                            'WEB' => 'admin.website.index',
+                            'SUB' => 'admin.subdomain.index',
+                            'HST' => 'admin.hosting.index',
+                            'EML' => 'admin.email.index',
+                            'TTE' => 'admin.tte.index',
+                            'CLD' => 'admin.cloud.index',
+                            'HLP' => 'admin.bantuan.index',
+                            default => null,
+                        };
+                        $tanggalStatus = $item->status_updated_at ?? $item->created_at;
+                    @endphp
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-[#071E3D]">
+                                {{ $item->nomor_tiket }}
+                                <span class="font-medium text-gray-500">· {{ $item->layanan?->nama ?? 'Layanan' }}</span>
+                            </p>
+                            <p class="text-xs text-gray-500 mt-1">
+                                {{ $item->status }} sejak {{ $tanggalStatus->format('d M Y') }}
+                                ({{ (int) $tanggalStatus->diffInDays(now()) }} hari)
+                            </p>
+                        </div>
+                        @if($serviceRoute)
+                            <a href="{{ route($serviceRoute, ['status' => $item->status]) }}" class="shrink-0 text-xs font-bold text-cyan-700 hover:text-cyan-900">
+                                Lihat daftar <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </a>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+            @if($jumlahPengajuanTerlambat > $pengajuanTerlambat->count())
+                <p class="text-xs text-gray-500 mt-4">Menampilkan 5 pengajuan tertua dari {{ $jumlahPengajuanTerlambat }} yang perlu ditindaklanjuti.</p>
+            @endif
+        @else
+            <p class="text-sm text-gray-500">Belum ada pengajuan yang melewati batas waktu.</p>
+        @endif
+    </section>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
         <div class="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50">
             <h3 class="text-[14px] font-extrabold text-[#071E3D] mb-4"><i class="fa-solid fa-chart-pie text-cyan-500 mr-2"></i>Komposisi Status</h3>

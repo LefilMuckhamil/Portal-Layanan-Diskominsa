@@ -158,12 +158,23 @@ class Pengajuan extends Model
         return $data;
     }
 
+    protected function casts(): array
+    {
+        return [
+            'status_updated_at' => 'datetime',
+        ];
+    }
+
     // PEMBUAT NOMOR TIKET OTOMATIS
     protected static function booted()
     {
         static::creating(function (Pengajuan $pengajuan) {
             if (is_null($pengajuan->status)) {
                 $pengajuan->status = 'Pending';
+            }
+
+            if (is_null($pengajuan->status_updated_at)) {
+                $pengajuan->status_updated_at = now();
             }
 
             $kode = optional($pengajuan->layanan)->kode ?? 'TIK';
