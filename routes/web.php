@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ResetPasswordAdminController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\UserDashboardController;
@@ -52,8 +53,10 @@ Route::middleware('guest')->group(function () {
 | 3. Authenticated User Routes (Khusus ASN / User Login)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'akun.aktif'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'akun.aktif', 'password.change.required'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/ubah-sandi', [PasswordChangeController::class, 'show'])->name('password.change');
+    Route::put('/ubah-sandi', [PasswordChangeController::class, 'update'])->name('password.change.update')->middleware('throttle:5,1');
 
     Route::prefix('layanan')->group(function () {
         Route::get('/pengajuan-website', function () {
@@ -104,7 +107,7 @@ Route::middleware(['auth', 'akun.aktif'])->group(function () {
 | 4. Admin Routes (Khusus Administrator Diskominsa)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'akun.aktif', IsAdmin::class])->prefix('admin')->group(function () {
+Route::middleware(['auth', 'auth.session', 'akun.aktif', IsAdmin::class, 'password.change.required'])->prefix('admin')->group(function () {
 
     Route::get('/dashboard', function (Request $request) {
         $request->validate([

@@ -123,6 +123,15 @@ class PortalFlowTest extends TestCase
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
     }
 
+    public function test_response_memiliki_header_keamanan_dasar(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
     public function test_user_login_berhasil_membuat_pengajuan_website_berstatus_pending(): void
     {
         Storage::fake('local');
@@ -435,6 +444,8 @@ class PortalFlowTest extends TestCase
 
         $response->assertForbidden();
 
+        $this->post(route('logout'));
+
         $this->actingAs($pemilik)->get(route('dokumen.unduh', [
             'pengajuan' => $pengajuan->id,
             'jenis' => 'lampiran',
@@ -523,7 +534,7 @@ class PortalFlowTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $response = $this->get(route('track.tiket', ['nomor_tiket' => rawurlencode($pengajuan->nomor_tiket)]));
+        $response = $this->get('/track-tiket/'.rawurlencode($pengajuan->nomor_tiket));
 
         $response->assertOk();
         $response->assertJson([
@@ -566,7 +577,7 @@ class PortalFlowTest extends TestCase
             'phone' => '081399998888',
         ]);
 
-        $response->assertSessionHasErrors('phone');
+        $response->assertSessionHas('sukses', 'Jika data cocok dengan akun, permintaan reset sandi akan diteruskan kepada Admin untuk verifikasi.');
         $this->assertDatabaseMissing('password_reset_requests', [
             'email_or_nip' => 'korban@acehbaratkab.go.id',
         ]);
@@ -598,7 +609,7 @@ class PortalFlowTest extends TestCase
             'phone' => '081234567890',
         ]);
 
-        $response->assertSessionHas('warning');
+        $response->assertSessionHas('sukses', 'Jika data cocok dengan akun, permintaan reset sandi akan diteruskan kepada Admin untuk verifikasi.');
         $this->assertDatabaseCount('password_reset_requests', 1);
     }
 
@@ -611,7 +622,7 @@ class PortalFlowTest extends TestCase
             'phone' => '081234567890',
         ]);
 
-        $response->assertSessionHas('sukses');
+        $response->assertSessionHas('sukses', 'Jika data cocok dengan akun, permintaan reset sandi akan diteruskan kepada Admin untuk verifikasi.');
         $this->assertDatabaseHas('password_reset_requests', [
             'email_or_nip' => 'korban@acehbaratkab.go.id',
             'phone' => '081234567890',
@@ -638,6 +649,59 @@ class PortalFlowTest extends TestCase
 
         $response->assertSessionHas('error');
         $this->assertTrue(Hash::check('password123', $korban->fresh()->password));
+    }
+
+    public function test_sandi_sementara_harus_diganti_sebelum_user_melanjutkan(): void
+    {
+        $admin = $this->buatUser('admin', 'admin@acehbaratkab.go.id');
+        $user = $this->buatUser('user', 'korban@acehbaratkab.go.id', ['no_hp' => '081234567890']);
+
+        $requestId = DB::table('password_reset_requests')->insertGetId([
+            'email_or_nip' => $user->email,
+            'phone' => $user->no_hp,
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.reset-password.process', $requestId));
+        $response->assertOk();
+
+        $waUrl = $response->viewData('waUrl');
+        parse_str((string) parse_url($waUrl, PHP_URL_QUERY), $waQuery);
+        preg_match('/Kata Sandi Baru: \*(.*?)\*/s', $waQuery['text'] ?? '', $matches);
+        $this->assertNotEmpty($matches[1] ?? null);
+        $temporaryPassword = $matches[1];
+
+        $this->assertTrue($user->fresh()->password_reset_required);
+        $this->assertTrue(Hash::check($temporaryPassword, $user->fresh()->password));
+
+        $this->post(route('logout'));
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => $temporaryPassword,
+        ])->assertRedirect(route('password.change'));
+
+        $this->get(route('pengajuan.website'))->assertRedirect(route('password.change'));
+        $this->get(route('password.change'))->assertOk();
+
+        $newPassword = 'NewSecurePassword234';
+        $this->put(route('password.change.update'), [
+            'current_password' => 'wrong-temporary-password',
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ])->assertSessionHasErrors('current_password');
+        $this->assertTrue($user->fresh()->password_reset_required);
+
+        $this->put(route('password.change.update'), [
+            'current_password' => $temporaryPassword,
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ])->assertRedirect(route('home'));
+
+        $this->assertFalse($user->fresh()->password_reset_required);
+        $this->assertTrue(Hash::check($newPassword, $user->fresh()->password));
+        $this->get(route('pengajuan.website'))->assertOk();
     }
 
     public function test_user_a_tidak_bisa_mengirim_chat_ke_tiket_milik_user_b(): void

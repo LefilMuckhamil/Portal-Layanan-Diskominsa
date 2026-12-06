@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class ForgotPasswordController extends Controller
 {
+    private const MESSAGE_RESET_DITERIMA = 'Jika data cocok dengan akun, permintaan reset sandi akan diteruskan kepada Admin untuk verifikasi.';
+
     public function showForm()
     {
         return view('auth.forgot-password');
@@ -33,14 +35,12 @@ class ForgotPasswordController extends Controller
 
         // Akun tidak ditemukan → respons sukses semu (cegah account enumeration).
         if (! $user) {
-            return back()->with('sukses', 'Permintaan reset sandi berhasil dikirim! Admin akan memverifikasi dan mengirimkan akses via WhatsApp.');
+            return back()->with('sukses', self::MESSAGE_RESET_DITERIMA);
         }
 
-        // Nomor WhatsApp tidak cocok dengan akun → error.
+        // Keep the response identical to an unknown account to prevent account enumeration.
         if (PhoneNumber::normalize($user->no_hp) !== $request->phone) {
-            return back()->withErrors([
-                'phone' => 'Nomor WhatsApp tidak terdaftar pada akun tersebut. Gunakan nomor HP yang didaftarkan saat membuat akun.',
-            ])->withInput();
+            return back()->with('sukses', self::MESSAGE_RESET_DITERIMA);
         }
 
         // Cegah duplikasi: tolak jika ada permohonan pending untuk email/NIP + phone yang sama.
@@ -51,7 +51,7 @@ class ForgotPasswordController extends Controller
             ->exists();
 
         if ($adaPending) {
-            return back()->with('warning', 'Permintaan reset sandi untuk akun ini masih dalam antrean verifikasi Admin. Harap tunggu proses selesai.');
+            return back()->with('sukses', self::MESSAGE_RESET_DITERIMA);
         }
 
         DB::table('password_reset_requests')->insert([
@@ -62,7 +62,7 @@ class ForgotPasswordController extends Controller
             'updated_at' => now(),
         ]);
 
-        return back()->with('sukses', 'Permintaan reset sandi berhasil dikirim! Admin akan memverifikasi dan mengirimkan akses via WhatsApp.');
+        return back()->with('sukses', self::MESSAGE_RESET_DITERIMA);
     }
 
     public static function normalizePhone(?string $phone): string

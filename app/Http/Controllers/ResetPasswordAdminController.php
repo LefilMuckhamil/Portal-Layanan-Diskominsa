@@ -45,8 +45,10 @@ class ResetPasswordAdminController extends Controller
 
         // Generator kriptografis aman (bukan rand()): 12 karakter alfanumerik.
         $newPassword = Str::password(12, letters: true, numbers: true, symbols: false);
-        $user->password = Hash::make($newPassword);
-        $user->save();
+        $user->forceFill([
+            'password' => Hash::make($newPassword),
+            'password_reset_required' => true,
+        ])->save();
 
         DB::table('password_reset_requests')->where('id', $id)->update([
             'status' => 'processed',
@@ -58,7 +60,7 @@ class ResetPasswordAdminController extends Controller
 
         $pesanTeks = "Halo {$user->name}, permintaan reset kata sandi Anda pada Portal Layanan Diskominsa telah disetujui.\n\n"
                    ."Kata Sandi Baru: *{$newPassword}*\n\n"
-                   .'Silakan masuk dan segera ubah kata sandi Anda pada menu profil demi keamanan.';
+                   .'Kata sandi sementara ini wajib diganti saat Anda masuk sebelum dapat menggunakan portal.';
 
         $pesan = rawurlencode($pesanTeks);
 

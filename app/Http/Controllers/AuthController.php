@@ -58,6 +58,10 @@ class AuthController extends Controller
         // Mencegah session fixation.
         $request->session()->regenerate();
 
+        if ($user->password_reset_required) {
+            return redirect()->route('password.change');
+        }
+
         return $user->role === 'admin'
             ? redirect()->route('admin.dashboard')
             : redirect()->intended('/');
