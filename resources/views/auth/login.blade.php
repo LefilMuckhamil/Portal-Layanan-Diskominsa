@@ -25,7 +25,7 @@
             display: none !important;
         }
 
-        /* Animasi Slide Down & Fade In Smooth */
+
         @keyframes fadeInDown {
             0% {
                 opacity: 0;
