@@ -113,11 +113,5 @@
         </table>
     </div>
 
-    @if(method_exists($pengajuans, 'links'))
-        <div id="admin-pagination" class="admin-pagination px-6 py-4 border-t border-gray-100">
-            {{ $pengajuans->links() }}
-        </div>
-    @else
-        <div id="admin-pagination" class="admin-pagination"></div>
-    @endif
+    @include('admin.partials.table-pagination', ['paginator' => $pengajuans, 'label' => 'laporan'])
 </div>

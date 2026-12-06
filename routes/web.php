@@ -184,7 +184,7 @@ Route::middleware(['auth', 'akun.aktif', IsAdmin::class])->prefix('admin')->grou
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $chatAktif = Setting::get('chat_global_aktif', '1') === '1';
 
         $calendarParams = array_filter([

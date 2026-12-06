@@ -228,7 +228,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('WEB'));
 
         $total = (clone $baseQuery)->count();
@@ -320,7 +320,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('EML'));
 
         $total = (clone $baseQuery)->count();
@@ -414,7 +414,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('TTE'));
 
         $total = (clone $baseQuery)->count();
@@ -499,7 +499,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('CLD'));
 
         $total = (clone $baseQuery)->count();
@@ -582,7 +582,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('SUB'));
 
         $total = (clone $baseQuery)->count();
@@ -618,7 +618,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('HST'));
 
         $total = (clone $baseQuery)->count();
@@ -781,7 +781,7 @@ class AdminPengajuanController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pengajuans = $query->latest()->paginate(10);
+        $pengajuans = $query->latest()->paginate(10)->withQueryString();
         $baseQuery = Pengajuan::where('layanan_id', Layanan::idKode('HLP'));
 
         $total = (clone $baseQuery)->count();

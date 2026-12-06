@@ -275,9 +275,7 @@
         </table>
     </div>
 
-    <div class="p-4 border-t border-gray-100">
-        {{ $users->links() }}
-    </div>
+    @include('admin.partials.table-pagination', ['paginator' => $users, 'label' => 'akun'])
 </div>
 
 {{-- Modal Tambah Akun (Create) --}}
