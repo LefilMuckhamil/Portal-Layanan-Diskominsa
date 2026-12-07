@@ -10,8 +10,10 @@
 
     <script>
         function bukaModalCreate() {
-            document.getElementById('modal-create').classList.remove('hidden');
-            document.getElementById('modal-create').classList.add('flex');
+            const modal = document.getElementById('modal-create');
+            modal.querySelector('[data-modal-scroll]').scrollTop = 0;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
         function tutupModalCreate() {
             document.getElementById('modal-create').classList.add('hidden');

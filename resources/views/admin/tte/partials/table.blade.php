@@ -155,7 +155,7 @@
     {{-- MODAL TAMBAH PENGAJUAN (CREATE DENGAN BORDER INPUT LENGKAP) --}}
     <div id="modal-create" class="fixed inset-0 z-[150] hidden items-center justify-center">
         <div class="absolute inset-0 bg-[#101828]/80 backdrop-blur-sm transition-opacity" onclick="tutupModalCreate()"></div>
-        <div class="relative bg-white rounded-[1.5rem] w-full max-w-3xl mx-4 shadow-2xl overflow-hidden max-h-[95vh] flex flex-col animate-fade-in-down">
+        <div class="relative bg-white rounded-[1.5rem] w-[calc(100vw-2rem)] max-w-5xl mx-auto shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-fade-in-down">
             <div class="flex items-center justify-between gap-4 px-6 md:px-8 py-4 border-b border-[#E4E7EC] bg-gradient-to-r from-[#F8FAFC] to-[#F1F5F9] shrink-0">
                 <div class="flex items-center gap-3.5">
                     <div class="w-10 h-10 rounded-xl bg-[#16324F] text-blue-400 flex items-center justify-center text-lg shadow-md shadow-[#16324F]/20">
@@ -176,7 +176,7 @@
                 </div>
             </div>
 
-            <div class="px-6 md:px-8 py-5 overflow-y-auto custom-scrollbar">
+            <div data-modal-scroll class="flex-1 min-h-0 px-4 sm:px-7 lg:px-8 py-6 overflow-y-auto custom-scrollbar">
                 <form method="POST" action="{{ route('admin.pengajuan.storeTte') }}" enctype="multipart/form-data" data-no-ajax onsubmit="return konfirmasiTolak(this)">
                     @csrf
                     @if ($errors->any())
@@ -193,8 +193,8 @@
                     @endif
 
                     {{-- Step 1: Identitas Pemohon --}}
-                    <div class="relative pl-10 mb-5">
-                        <div class="absolute left-0 top-0 w-7 h-7 rounded-full bg-[#16324F] text-white text-[11.5px] font-black flex items-center justify-center ring-4 ring-slate-100 shadow-sm">1</div>
+                    <div class="relative pt-4 pr-4 pb-4 pl-14 sm:pt-5 sm:pr-5 sm:pb-5 mb-4 rounded-2xl border border-slate-200 bg-slate-50/70">
+                        <div class="absolute left-4 top-4 w-8 h-8 rounded-full bg-[#16324F] text-white text-[11.5px] font-black flex items-center justify-center ring-4 ring-white shadow-sm">1</div>
                         <div class="flex items-center gap-2 mb-3">
                             <h3 class="text-[14px] font-extrabold text-[#101828]">Identitas Pemohon</h3>
                             <span class="text-[9px] bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded font-bold">Wajib Sesuai KTP</span>
@@ -226,8 +226,8 @@
                     </div>
 
                     {{-- Step 2: Kontak & Dokumen Persyaratan --}}
-                    <div class="relative pl-10 mb-3">
-                        <div class="absolute left-0 top-0 w-7 h-7 rounded-full bg-[#16324F] text-white text-[11.5px] font-black flex items-center justify-center ring-4 ring-slate-100 shadow-sm">2</div>
+                    <div class="relative pt-4 pr-4 pb-4 pl-14 sm:pt-5 sm:pr-5 sm:pb-5 mb-4 rounded-2xl border border-slate-200 bg-slate-50/70">
+                        <div class="absolute left-4 top-4 w-8 h-8 rounded-full bg-[#16324F] text-white text-[11.5px] font-black flex items-center justify-center ring-4 ring-white shadow-sm">2</div>
                         <h3 class="text-[14px] font-extrabold text-[#101828] mb-3">Kontak & Dokumen Persyaratan</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -261,7 +261,7 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-[#E4E7EC]">
+                    <div class="px-4 sm:px-7 lg:px-8 py-4 mt-6 border-t border-[#E4E7EC] bg-white flex items-center justify-end gap-3">
                         <button type="button" onclick="tutupModalCreate()" class="px-5 py-2.5 rounded-xl text-[12.5px] font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer">Batal</button>
                         <button type="submit" class="inline-flex items-center gap-2 bg-[#16324F] hover:bg-[#0F2438] active:scale-95 text-white px-6 py-2.5 rounded-xl font-bold text-[13px] transition-all shadow-md shadow-[#16324F]/20 hover:shadow-lg cursor-pointer">
                             Simpan Pengajuan <i class="fa-solid fa-paper-plane text-[11px]"></i>

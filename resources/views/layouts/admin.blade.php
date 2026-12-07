@@ -7,7 +7,7 @@
     <title>{{ config('app.name', 'Portal Layanan & E-Tracking') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('image/icon.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="{{ asset('js/multiple-file-upload.js') }}" defer></script>
+    <script src="{{ asset('js/multiple-file-upload.js') }}?v={{ filemtime(public_path('js/multiple-file-upload.js')) }}" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>

@@ -114,7 +114,7 @@
 
 <div id="modal-{{ $item->id }}" class="fixed inset-0 z-[150] hidden items-center justify-center">
     <div class="absolute inset-0 bg-[#101828]/80 backdrop-blur-sm transition-opacity" onclick="tutupModalAdmin('{{ $item->id }}')"></div>
-    <div class="relative bg-white rounded-3xl w-full max-w-7xl mx-4 my-auto shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col animate-fade-in-down">
+    <div class="relative bg-white rounded-3xl w-[calc(100vw-2rem)] max-w-[1440px] mx-auto my-auto shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col animate-fade-in-down">
 
         {{-- HEADER MODAL --}}
         <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-4 bg-white shrink-0">
@@ -144,7 +144,7 @@
                 @csrf
                 @method('PUT')
 
-                <div class="p-5 md:p-6 space-y-4">
+                <div class="p-4 sm:p-6 lg:p-7 space-y-6">
 
                 @if ($errors->any())
                     <div class="rounded-xl border-2 border-[#FDA29B] bg-[#FEF3F2] p-3 text-[#B42318]">
@@ -159,79 +159,107 @@
                     </div>
                 @endif
 
-                {{-- BAGIAN 1: KARTU RINGKASAN PEMOHON & BERKAS (SUMBER: $item->pemohon & relasi detail layanan) --}}
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center bg-slate-50 p-4 rounded-xl border border-slate-200/80 mb-6">
+                {{-- RINGKASAN PEMOHON, LAYANAN, DAN BERKAS --}}
+                <section class="bg-slate-50/80 p-4 sm:p-5 rounded-2xl border border-slate-200/80 mb-6 space-y-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <div class="lg:col-span-5 min-w-0">
+                            <div class="flex items-center gap-3">
+                                <span class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-user-tie"></i>
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Informasi Pemohon</p>
+                                    <h3 class="text-sm sm:text-base font-extrabold text-[#101828] break-words">{{ $item->pemohon?->nama ?? $item->user->name ?? 'Pemohon' }}</h3>
+                                </div>
+                            </div>
+                            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11.5px] text-slate-600 font-medium">
+                                <p class="flex items-start gap-2 bg-white/80 border border-slate-200/70 rounded-xl px-3 py-2.5 min-w-0">
+                                    <i class="fa-solid fa-id-card text-slate-400 mt-0.5 shrink-0"></i>
+                                    <span class="min-w-0 break-words"><span class="text-slate-400">NIP</span><br>{{ $item->pemohon?->nip ?? '-' }}</span>
+                                </p>
+                                <p class="flex items-start gap-2 bg-white/80 border border-slate-200/70 rounded-xl px-3 py-2.5 min-w-0">
+                                    <i class="fa-solid fa-building text-slate-400 mt-0.5 shrink-0"></i>
+                                    <span class="min-w-0 break-words"><span class="text-slate-400">SKPK</span><br>{{ $item->pemohon?->instansi ?? 'Instansi' }}</span>
+                                </p>
+                                <p class="flex items-start gap-2 bg-white/80 border border-slate-200/70 rounded-xl px-3 py-2.5 min-w-0">
+                                    @if(!empty($item->pemohon?->no_hp))
+                                        <i class="fa-brands fa-whatsapp text-emerald-500 mt-0.5 shrink-0"></i>
+                                        <a href="https://wa.me/{{ $cleanWa }}" target="_blank" rel="noopener" class="min-w-0 break-words hover:text-emerald-600 transition-colors">{{ \App\Support\PhoneNumber::local($item->pemohon?->no_hp ?? '') }}</a>
+                                    @else
+                                        <i class="fa-solid fa-phone text-slate-400 mt-0.5 shrink-0"></i>
+                                        <span>-</span>
+                                    @endif
+                                </p>
+                                <p class="flex items-start gap-2 bg-white/80 border border-slate-200/70 rounded-xl px-3 py-2.5 min-w-0">
+                                    <i class="fa-regular fa-envelope text-slate-400 mt-0.5 shrink-0"></i>
+                                    <span class="min-w-0 break-all">{{ $item->pemohon?->email_dinas ?? '-' }}</span>
+                                </p>
+                            </div>
+                        </div>
 
-                    {{-- KOLOM 1 (2/4): PROFIL ASN PEMOHON --}}
-                    <div class="md:col-span-2 min-w-0">
-                        <p class="text-[15px] font-extrabold text-[#101828]">{{ $item->pemohon?->nama ?? $item->user->name ?? 'Pemohon' }}</p>
-                        <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11.5px] text-slate-600 font-medium">
-                            <p class="inline-flex items-start gap-1.5 break-words">
-                                <i class="fa-solid fa-id-card text-[10px] text-slate-400 mt-0.5 shrink-0"></i> NIP: {{ $item->pemohon?->nip ?? '-' }}
-                            </p>
-                            <p class="inline-flex items-start gap-1.5 break-words">
-                                <i class="fa-solid fa-building text-[10px] text-slate-400 mt-0.5 shrink-0"></i> SKPK: {{ $item->pemohon?->instansi ?? 'Instansi' }}
-                            </p>
-                            <p class="inline-flex items-start gap-1.5 break-words">
-                                @if(!empty($item->pemohon?->no_hp))
-                                    <a href="https://wa.me/{{ $cleanWa }}" target="_blank" class="inline-flex items-start gap-1.5 hover:text-emerald-600 font-semibold transition-colors">
-                                        <i class="fa-brands fa-whatsapp text-[11px] text-emerald-500 mt-0.5 shrink-0"></i> {{ \App\Support\PhoneNumber::local($item->pemohon?->no_hp ?? '') }}
-                                    </a>
-                                @else
-                                    <i class="fa-solid fa-phone text-[10px] text-slate-400 mt-0.5 shrink-0"></i> -
-                                @endif
-                            </p>
-                            <p class="inline-flex items-start gap-1.5 min-w-0">
-                                <i class="fa-regular fa-envelope text-[10px] text-slate-400 mt-0.5 shrink-0"></i>
-                                <span class="break-all">{{ $item->pemohon?->email_dinas ?? '-' }}</span>
-                            </p>
+                        <div class="lg:col-span-7 min-w-0">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="fa-solid fa-list-check {{ $aksen['file'] }}"></i>
+                                <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Detail Layanan</h3>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                @forelse ($details ?? [] as $index => $detail)
+                                    <div class="bg-white border border-slate-200/80 rounded-xl px-3.5 py-3 min-w-0">
+                                        <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1">{{ $detail['label'] }}</p>
+                                        <p class="text-[12px] {{ $index === 0 ? 'font-bold ' . $aksen['nilai'] : 'font-semibold text-slate-700' }} break-words leading-relaxed">{{ $detail['value'] }}</p>
+                                    </div>
+                                @empty
+                                    <div class="bg-white border border-slate-200/80 rounded-xl px-3.5 py-3">
+                                        <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1">Detail Layanan</p>
+                                        <p class="text-[12px] font-semibold text-slate-700">-</p>
+                                    </div>
+                                @endforelse
+                            </div>
                         </div>
                     </div>
 
-                    {{-- KOLOM 2 (1/4): DETAIL LAYANAN (DATA BERBEDA PER LAYANAN) --}}
-                    <div class="md:col-span-1 space-y-2 min-w-0">
-                        @forelse ($details ?? [] as $index => $detail)
-                            <div class="bg-white border border-slate-200/80 rounded-lg px-3 py-2">
-                                <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{{ $detail['label'] }}</p>
-                                <p class="text-[12px] {{ $index === 0 ? 'font-bold ' . $aksen['nilai'] : 'font-semibold text-slate-700' }} break-words leading-snug">{{ $detail['value'] }}</p>
+                    <div class="border-t border-slate-200/80 pt-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-paperclip {{ $aksen['file'] }}"></i>
+                                <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Berkas Pendukung</h3>
                             </div>
-                        @empty
-                            <div class="bg-white border border-slate-200/80 rounded-lg px-3 py-2">
-                                <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Detail Layanan</p>
-                                <p class="text-[12px] font-semibold text-slate-700">-</p>
-                            </div>
-                        @endforelse
-                    </div>
+                            <span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 rounded-full px-2.5 py-1">
+                                {{ $item->filesPendukung->count() ?: (!empty($item->file_pendukung) ? 1 : 0) }} berkas
+                            </span>
+                        </div>
 
-                    {{-- KOLOM 3 (1/4): BERKAS PENDUKUNG --}}
-                    <div class="md:col-span-1">
                         @if($item->filesPendukung->isNotEmpty())
-                            <div class="space-y-2 max-h-40 overflow-y-auto">
+                            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
                                 @foreach($item->filesPendukung as $file)
-                                    <a href="{{ route('dokumen.pendukung', ['pengajuan' => $item->id, 'file' => $file->id]) }}" target="_blank" rel="noopener" class="min-h-[58px] flex items-center gap-3 px-3 py-2.5 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all">
-                                        <i class="fa-solid {{ str_contains($file->mime_type ?? '', 'pdf') ? 'fa-file-pdf' : 'fa-file-image' }} text-lg {{ $aksen['file'] }} shrink-0"></i>
-                                        <span class="min-w-0 flex-1">
-                                            <span class="block text-xs font-bold text-slate-700 truncate" title="{{ $file->original_name }}">{{ $file->original_name }}</span>
-                                            <span class="block text-[10px] text-slate-400"><i class="fa-solid fa-eye mr-1"></i>Lihat / Unduh</span>
+                                    <a href="{{ route('dokumen.pendukung', ['pengajuan' => $item->id, 'file' => $file->id]) }}" target="_blank" rel="noopener" title="{{ $file->original_name }}" class="group min-w-0 min-h-[76px] flex items-center gap-3 p-3 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all">
+                                        <span class="w-9 h-9 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
+                                            <i class="fa-solid {{ str_contains($file->mime_type ?? 'application/pdf', 'pdf') ? 'fa-file-pdf' : 'fa-file-image' }} {{ $aksen['file'] }}"></i>
                                         </span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block text-[11px] font-bold text-slate-700 truncate">{{ $file->original_name }}</span>
+                                            <span class="block text-[10px] text-slate-400 mt-0.5">{{ $file->size ? number_format($file->size / 1024, 1, ',', '.').' KB' : 'Ukuran tidak tersedia' }} <span class="mx-1">&middot;</span> Lihat / Unduh</span>
+                                        </span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-300 group-hover:text-slate-500 shrink-0"></i>
                                     </a>
                                 @endforeach
                             </div>
                         @elseif(!empty($item->file_pendukung))
-                            <a href="{{ route('dokumen.unduh', ['pengajuan' => $item->id, 'jenis' => 'pendukung']) }}" target="_blank" rel="noopener" class="w-full h-full min-h-[76px] flex flex-col items-center justify-center gap-1.5 px-4 py-3 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all text-center">
+                            <a href="{{ route('dokumen.unduh', ['pengajuan' => $item->id, 'jenis' => 'pendukung']) }}" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-3 px-4 py-3 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all">
                                 <i class="fa-solid fa-file-pdf text-lg {{ $aksen['file'] }}"></i>
-                                <span class="text-xs font-bold text-slate-700">Berkas Pendukung</span>
-                                <span class="text-[10px] text-slate-400 inline-flex items-center gap-1"><i class="fa-solid fa-download"></i> Lihat / Unduh</span>
+                                <span>
+                                    <span class="block text-xs font-bold text-slate-700">Berkas pendukung</span>
+                                    <span class="block text-[10px] text-slate-400 mt-0.5">Lihat / Unduh</span>
+                                </span>
                             </a>
                         @else
-                            <div class="w-full min-h-[76px] flex flex-col items-center justify-center gap-1 px-4 bg-white border border-dashed border-slate-200 rounded-xl text-slate-400 italic">
-                                <i class="fa-solid fa-folder-open text-lg"></i>
-                                <span class="text-xs font-semibold">Tanpa berkas</span>
+                            <div class="mt-3 flex items-center gap-2 px-4 py-3 bg-white border border-dashed border-slate-200 rounded-xl text-slate-400">
+                                <i class="fa-solid fa-folder-open"></i>
+                                <span class="text-xs font-medium">Belum ada berkas pendukung.</span>
                             </div>
                         @endif
                     </div>
-
-                </div>
+                </section>
 
                 {{-- BAGIAN 2: WORKSPACE GRID 3 KOLOM --}}
                 <div class="grid grid-cols-12 gap-4 items-stretch">
