@@ -250,12 +250,12 @@
                                             <i class="fa-solid fa-file-pdf text-[14px]"></i>
                                         </div>
                                         <div class="min-w-0">
-                                            <p class="text-[12.5px] text-[#101828] font-bold group-hover:text-blue-900 truncate">Klik untuk memilih berkas</p>
-                                            <p id="admin-tte-name" class="text-[10.5px] text-[#667085] font-medium mt-0.5 truncate">Surat Rekomendasi/KTP (PDF/PNG/JPG/JPEG, Maks 2MB)</p>
+                                            <p class="text-[12.5px] text-[#101828] font-bold group-hover:text-blue-900 truncate">Pilih maksimal 5 berkas</p>
+                                            <p id="admin-tte-name" data-default-text="Pilih maksimal 5 berkas, masing-masing maksimal 2MB" class="text-[10.5px] text-[#667085] font-medium mt-0.5 truncate">PDF/PNG/JPG/JPEG &middot; Maksimal 2MB per berkas</p>
                                         </div>
                                     </div>
                                     <div class="px-3 py-1.5 bg-slate-50 border border-gray-200 rounded-lg text-[11px] font-bold text-gray-600 group-hover:border-blue-300 shrink-0">Browse</div>
-                                    <input id="admin-tte-upload" name="file_pendukung" type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg" required onchange="if(this.files && this.files[0]){document.getElementById('admin-tte-name').innerText = this.files[0].name; document.getElementById('admin-tte-name').classList.add('text-emerald-700', 'font-bold')}">
+                                    <input id="admin-tte-upload" name="file_pendukung[]" type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg" multiple required data-file-list-target="admin-tte-name">
                                 </label>
                             </div>
                         </div>

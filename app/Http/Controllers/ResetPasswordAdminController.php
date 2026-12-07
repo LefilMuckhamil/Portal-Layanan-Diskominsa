@@ -31,8 +31,13 @@ class ResetPasswordAdminController extends Controller
             return back()->with('error', 'Permintaan reset sandi ini sudah diproses sebelumnya.');
         }
 
-        $user = User::where('email', $requestData->email_or_nip)
-            ->orWhere('nip', $requestData->email_or_nip)
+        $identifier = trim($requestData->email_or_nip);
+        if (str_contains($identifier, '@')) {
+            $identifier = strtolower($identifier);
+        }
+
+        $user = User::where('email', $identifier)
+            ->orWhere('nip', $identifier)
             ->first();
 
         if (! $user) {

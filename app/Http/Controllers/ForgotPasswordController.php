@@ -18,6 +18,12 @@ class ForgotPasswordController extends Controller
 
     public function submitRequest(Request $request)
     {
+        $identifier = trim((string) $request->input('email'));
+        if (str_contains($identifier, '@')) {
+            $identifier = strtolower($identifier);
+        }
+
+        $request->merge(['email' => $identifier]);
         $request->merge(['phone' => PhoneNumber::normalize($request->phone)]);
 
         $request->validate([
@@ -45,7 +51,7 @@ class ForgotPasswordController extends Controller
 
         // Cegah duplikasi: tolak jika ada permohonan pending untuk email/NIP + phone yang sama.
         $adaPending = DB::table('password_reset_requests')
-            ->where('email_or_nip', $request->email)
+            ->where('email_or_nip', $identifier)
             ->where('phone', $request->phone)
             ->where('status', 'pending')
             ->exists();
@@ -55,7 +61,7 @@ class ForgotPasswordController extends Controller
         }
 
         DB::table('password_reset_requests')->insert([
-            'email_or_nip' => $request->email,
+            'email_or_nip' => $identifier,
             'phone' => $request->phone,
             'status' => 'pending',
             'created_at' => now(),

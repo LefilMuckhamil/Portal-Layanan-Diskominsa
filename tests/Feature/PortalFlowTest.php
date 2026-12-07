@@ -8,6 +8,7 @@ use App\Models\Pengajuan;
 use App\Models\PengajuanBantuan;
 use App\Models\PengajuanCloud;
 use App\Models\PengajuanEmail;
+use App\Models\PengajuanFile;
 use App\Models\PengajuanHosting;
 use App\Models\PengajuanLog;
 use App\Models\PengajuanPemohon;
@@ -75,6 +76,22 @@ class PortalFlowTest extends TestCase
         }
 
         return $pengajuan;
+    }
+
+    private function buatBerkasPendukung(User $pemilik): array
+    {
+        $path = 'dokumen_pengajuan/website/lampiran.pdf';
+        $pengajuan = $this->buatPengajuan($pemilik, 'WEB', [], ['file_pendukung' => $path]);
+        Storage::disk('local')->put($path, 'isi berkas');
+        $file = PengajuanFile::create([
+            'pengajuan_id' => $pengajuan->id,
+            'path' => $path,
+            'original_name' => 'lampiran.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 10,
+        ]);
+
+        return [$pengajuan, $file];
     }
 
     private function buatUser(string $role = 'user', string $email = 'pegawai@acehbaratkab.go.id', array $attrs = []): User
@@ -157,7 +174,10 @@ class PortalFlowTest extends TestCase
                 'nama_pimpinan' => 'dr. H. A. Rahman',
                 'nama_website' => 'Website Resmi Dinas Kesehatan',
             ],
-            'file_pendukung' => UploadedFile::fake()->create('dokumen.pdf', 500, 'application/pdf'),
+            'file_pendukung' => array_map(
+                fn ($index) => UploadedFile::fake()->create("dokumen-{$index}.pdf", 500, 'application/pdf'),
+                range(1, 5)
+            ),
         ]);
 
         $response->assertRedirect();
@@ -175,6 +195,73 @@ class PortalFlowTest extends TestCase
         $this->assertStringStartsWith('#WEB-', $pengajuan->nomor_tiket);
         $this->assertSame('Website Resmi Dinas Kesehatan', $pengajuan->website->nama_website);
         Storage::disk('local')->assertExists($pengajuan->file_pendukung);
+        $this->assertCount(5, $pengajuan->filesPendukung);
+        foreach ($pengajuan->filesPendukung as $file) {
+            Storage::disk('local')->assertExists($file->path);
+        }
+    }
+
+    public function test_pengajuan_menolak_lebih_dari_lima_file_pendukung(): void
+    {
+        Storage::fake('local');
+        $user = $this->buatUser();
+
+        $response = $this->actingAs($user)->post(route('pengajuan.website.store'), [
+            'data_pengajuan' => [
+                'nama' => 'Pegawai Diskominsa',
+                'nip' => '198501012010011001',
+                'email_dinas' => 'pegawai@acehbaratkab.go.id',
+                'email_google' => 'pegawai@gmail.com',
+                'no_hp' => '081234567890',
+                'instansi' => 'Dinas Kesehatan',
+                'jabatan' => 'Pranata Komputer',
+                'nama_pimpinan' => 'dr. H. A. Rahman',
+                'nama_website' => 'Website Resmi Dinas Kesehatan',
+            ],
+            'file_pendukung' => array_map(
+                fn ($index) => UploadedFile::fake()->create("dokumen-{$index}.pdf", 500, 'application/pdf'),
+                range(1, 6)
+            ),
+        ]);
+
+        $response->assertSessionHasErrors('file_pendukung');
+        $this->assertDatabaseCount('pengajuan', 0);
+    }
+
+    public function test_pemilik_dapat_melihat_berkas_pendukung(): void
+    {
+        Storage::fake('local');
+        $pemilik = $this->buatUser();
+        [$pengajuan, $file] = $this->buatBerkasPendukung($pemilik);
+
+        $this->actingAs($pemilik)
+            ->get(route('dokumen.pendukung', ['pengajuan' => $pengajuan->id, 'file' => $file->id]))
+            ->assertOk();
+    }
+
+    public function test_pengguna_lain_tidak_dapat_melihat_berkas_pendukung(): void
+    {
+        Storage::fake('local');
+        $pemilik = $this->buatUser();
+        $penggunaLain = $this->buatUser('user', 'pegawai2@acehbaratkab.go.id');
+        [$pengajuan, $file] = $this->buatBerkasPendukung($pemilik);
+
+        $this->actingAs($penggunaLain)
+            ->get(route('dokumen.pendukung', ['pengajuan' => $pengajuan->id, 'file' => $file->id]))
+            ->assertForbidden();
+    }
+
+    public function test_admin_dapat_melihat_daftar_berkas_pendukung_di_tabel_pengajuan(): void
+    {
+        Storage::fake('local');
+        $admin = $this->buatUser('admin', 'admin@acehbaratkab.go.id');
+        [$pengajuan, $file] = $this->buatBerkasPendukung($this->buatUser());
+
+        $this->actingAs($admin)
+            ->get(route('admin.website.index'))
+            ->assertOk()
+            ->assertSee('lampiran.pdf')
+            ->assertSee(route('dokumen.pendukung', ['pengajuan' => $pengajuan->id, 'file' => $file->id]), false);
     }
 
     public function test_user_login_berhasil_membuat_pengajuan_subdomain_berstatus_pending(): void
@@ -853,6 +940,31 @@ class PortalFlowTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'pegawaibaru@acehbaratkab.go.id']);
     }
 
+    public function test_permintaan_reset_sandi_menormalisasi_email_dan_muncul_di_daftar_admin(): void
+    {
+        $admin = $this->buatUser('admin', 'admin@acehbaratkab.go.id');
+        $this->buatUser('user', 'korban@acehbaratkab.go.id', ['no_hp' => '081234567890']);
+
+        $response = $this->post(route('password.email'), [
+            'email' => '  KORBAN@ACEHBARATKAB.GO.ID  ',
+            'phone' => '+62 812-3456-7890',
+        ]);
+
+        $response->assertSessionHas('sukses');
+        $this->assertDatabaseHas('password_reset_requests', [
+            'email_or_nip' => 'korban@acehbaratkab.go.id',
+            'phone' => '081234567890',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.reset-password.index'))
+            ->assertOk()
+            ->assertSee('korban@acehbaratkab.go.id')
+            ->assertSee('081234567890')
+            ->assertSee('Menunggu Verifikasi');
+    }
+
     public function test_pengajuan_website_ditolak_saat_no_hp_tidak_valid(): void
     {
         $user = $this->buatUser();
@@ -1182,7 +1294,10 @@ class PortalFlowTest extends TestCase
                 'ip_address' => '103.10.10.5',
                 'nama_aplikasi' => 'SIAP - Sistem Informasi App',
             ],
-            'file_pendukung' => UploadedFile::fake()->create('surat.pdf', 500, 'application/pdf'),
+            'file_pendukung' => [
+                UploadedFile::fake()->create('surat.pdf', 500, 'application/pdf'),
+                UploadedFile::fake()->create('lampiran.pdf', 500, 'application/pdf'),
+            ],
         ]);
 
         $response->assertSessionHas('sukses');
@@ -1197,6 +1312,7 @@ class PortalFlowTest extends TestCase
         $this->assertStringStartsWith('#SUB-', $pengajuan->nomor_tiket);
         $this->assertSame('dinkes.acehbaratkab.go.id', $pengajuan->subdomain->domain);
         $this->assertSame('Dinas Kesehatan', $pengajuan->pemohon->instansi);
+        $this->assertCount(2, $pengajuan->filesPendukung);
         $this->assertDatabaseHas('pengajuan_pemohon', [
             'pengajuan_id' => $pengajuan->id,
             'nip' => '198501012010011001',

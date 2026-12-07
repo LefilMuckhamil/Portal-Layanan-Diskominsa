@@ -174,9 +174,9 @@
                             </div>
                             <div class="min-w-0 flex-1">
                                 <p class="text-[13.5px] text-[#101828] font-bold group-hover:text-sky-900">Klik untuk memilih berkas <span class="font-medium text-[#667085]">atau tarik file ke sini</span></p>
-                                <p id="hosting-file-name" class="text-[11.5px] text-[#667085] font-medium mt-0.5">Surat Permohonan &middot; Format PDF/PNG/JPG/JPEG &middot; Maksimal 2MB</p>
+                                <p id="hosting-file-name" data-default-text="Pilih maksimal 5 berkas PDF/PNG/JPG/JPEG, masing-masing maksimal 2MB" class="text-[11.5px] text-[#667085] font-medium mt-0.5">Pilih maksimal 5 berkas PDF/PNG/JPG/JPEG, masing-masing maksimal 2MB</p>
                             </div>
-                            <input id="hosting-file-upload" name="file_pendukung" type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg" required onchange="if (this.files && this.files[0]) { document.getElementById('hosting-file-name').innerText = 'File Terpilih: ' + this.files[0].name; document.getElementById('hosting-file-name').classList.add('text-emerald-700', 'font-bold'); }">
+                            <input id="hosting-file-upload" name="file_pendukung[]" type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg" multiple required data-file-list-target="hosting-file-name">
                         </label>
                         @error('file_pendukung')
                             <p class="text-[12px] font-semibold text-red-600 mt-2"><i class="fa-solid fa-circle-exclamation mr-1"></i>{{ $message }}</p>

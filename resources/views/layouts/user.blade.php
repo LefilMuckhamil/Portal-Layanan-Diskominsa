@@ -7,6 +7,7 @@
     <title>@yield('title', 'Layanan Digital') - Diskominsa</title>
     <link rel="icon" type="image/png" href="{{ asset('image/icon.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{{ asset('js/multiple-file-upload.js') }}" defer></script>
     
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -184,6 +185,16 @@
             <button type="button" onclick="document.getElementById('flash-error').remove()" class="text-red-500 hover:text-red-800 transition-colors cursor-pointer" aria-label="Tutup notifikasi">
                 <i class="fa-solid fa-xmark"></i>
             </button>
+        </div>
+        @endif
+        @if($errors->any())
+        <div class="p-4 mb-4 text-sm text-rose-800 rounded-lg bg-rose-50 border border-rose-200" role="alert">
+            <p class="font-bold mb-1">Pengajuan belum dapat dikirim. Periksa kembali:</p>
+            <ul class="list-disc list-inside">
+                @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
         @endif
 

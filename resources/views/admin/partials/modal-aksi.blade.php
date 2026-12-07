@@ -203,13 +203,25 @@
                         @endforelse
                     </div>
 
-                    {{-- KOLOM 3 (1/4): DOWNLOAD SURAT PERMOHONAN --}}
-                    <div class="md:col-span-1 flex items-stretch">
-                        @if(!empty($item->file_pendukung))
-                            <a href="{{ route('dokumen.unduh', ['pengajuan' => $item->id, 'jenis' => 'pendukung']) }}" target="_blank" class="w-full h-full min-h-[76px] flex flex-col items-center justify-center gap-1.5 px-4 py-3 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all text-center">
+                    {{-- KOLOM 3 (1/4): BERKAS PENDUKUNG --}}
+                    <div class="md:col-span-1">
+                        @if($item->filesPendukung->isNotEmpty())
+                            <div class="space-y-2 max-h-40 overflow-y-auto">
+                                @foreach($item->filesPendukung as $file)
+                                    <a href="{{ route('dokumen.pendukung', ['pengajuan' => $item->id, 'file' => $file->id]) }}" target="_blank" rel="noopener" class="min-h-[58px] flex items-center gap-3 px-3 py-2.5 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all">
+                                        <i class="fa-solid {{ str_contains($file->mime_type ?? '', 'pdf') ? 'fa-file-pdf' : 'fa-file-image' }} text-lg {{ $aksen['file'] }} shrink-0"></i>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block text-xs font-bold text-slate-700 truncate" title="{{ $file->original_name }}">{{ $file->original_name }}</span>
+                                            <span class="block text-[10px] text-slate-400"><i class="fa-solid fa-eye mr-1"></i>Lihat / Unduh</span>
+                                        </span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @elseif(!empty($item->file_pendukung))
+                            <a href="{{ route('dokumen.unduh', ['pengajuan' => $item->id, 'jenis' => 'pendukung']) }}" target="_blank" rel="noopener" class="w-full h-full min-h-[76px] flex flex-col items-center justify-center gap-1.5 px-4 py-3 bg-white border border-slate-200 {{ $aksen['download'] }} rounded-xl shadow-sm transition-all text-center">
                                 <i class="fa-solid fa-file-pdf text-lg {{ $aksen['file'] }}"></i>
-                                <span class="text-xs font-bold text-slate-700">Surat Permohonan</span>
-                                <span class="text-[10px] text-slate-400 inline-flex items-center gap-1"><i class="fa-solid fa-download"></i> Unduh Berkas</span>
+                                <span class="text-xs font-bold text-slate-700">Berkas Pendukung</span>
+                                <span class="text-[10px] text-slate-400 inline-flex items-center gap-1"><i class="fa-solid fa-download"></i> Lihat / Unduh</span>
                             </a>
                         @else
                             <div class="w-full min-h-[76px] flex flex-col items-center justify-center gap-1 px-4 bg-white border border-dashed border-slate-200 rounded-xl text-slate-400 italic">

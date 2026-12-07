@@ -100,6 +100,7 @@ Route::middleware(['auth', 'auth.session', 'akun.aktif', 'password.change.requir
     Route::get('/riwayat-pengajuan/{id}/chat', [UserDashboardController::class, 'getChat'])->name('user.pengajuan.chat')->middleware('throttle:60,1');
 
     Route::get('/dokumen/{pengajuan}/{jenis}', [DocumentController::class, 'unduh'])->name('dokumen.unduh');
+    Route::get('/dokumen/{pengajuan}/pendukung/{file}', [DocumentController::class, 'unduhPendukung'])->whereNumber('file')->name('dokumen.pendukung');
 });
 
 /*

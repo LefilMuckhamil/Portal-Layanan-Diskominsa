@@ -74,6 +74,11 @@ class Pengajuan extends Model
         return $this->hasMany(PengajuanMessage::class, 'pengajuan_id');
     }
 
+    public function filesPendukung()
+    {
+        return $this->hasMany(PengajuanFile::class, 'pengajuan_id')->orderBy('id');
+    }
+
     // RELASI DISESUAIKAN DENGAN MODEL PengajuanLog
     public function riwayatStatus()
     {

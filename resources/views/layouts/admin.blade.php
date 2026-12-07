@@ -7,6 +7,7 @@
     <title>{{ config('app.name', 'Portal Layanan & E-Tracking') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('image/icon.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{{ asset('js/multiple-file-upload.js') }}" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -133,6 +134,16 @@
                 <button type="button" onclick="document.getElementById('flash-error').remove()" class="text-rose-500 hover:text-rose-800 transition-colors cursor-pointer" aria-label="Tutup notifikasi">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
+            </div>
+            @endif
+            @if($errors->any())
+            <div class="p-4 rounded-2xl border-2 border-rose-200 bg-rose-50 text-rose-800 shadow-sm" role="alert">
+                <p class="text-[13px] font-bold mb-1">Data belum dapat disimpan. Periksa kembali:</p>
+                <ul class="text-[13px] list-disc list-inside">
+                    @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
             @endif
 

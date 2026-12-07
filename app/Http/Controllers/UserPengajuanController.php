@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class UserPengajuanController extends Controller
@@ -21,6 +20,7 @@ class UserPengajuanController extends Controller
 
     public function storeWebsite(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
         if (isset($dataPengajuan['no_hp'])) {
             $dataPengajuan['no_hp'] = PhoneNumber::normalize($dataPengajuan['no_hp']);
@@ -39,7 +39,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.jabatan' => 'required|string|max:255',
             'data_pengajuan.nama_pimpinan' => 'required|string|max:255',
             'data_pengajuan.nama_website' => 'required|string|max:255',
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.nama.required' => 'Kolom Nama Lengkap wajib diisi.',
             'data_pengajuan.nip.required' => 'Kolom NIP wajib diisi.',
@@ -58,15 +59,11 @@ class UserPengajuanController extends Controller
             'data_pengajuan.nama_website.required' => 'Kolom Nama Website Usulan wajib diisi.',
             'file_pendukung.required' => 'Surat Permohonan Resmi (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $filePath = $request->file('file_pendukung')->store('dokumen_pengajuan/website', 'local');
-        }
-
-        $pengajuan = $this->simpanPengajuan('WEB', $dataPengajuan, $filePath, Auth::id());
+        $pengajuan = $this->simpanPengajuan('WEB', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
@@ -76,6 +73,7 @@ class UserPengajuanController extends Controller
 
     public function storeSubdomain(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
         if (isset($dataPengajuan['no_hp'])) {
             $dataPengajuan['no_hp'] = PhoneNumber::normalize($dataPengajuan['no_hp']);
@@ -95,7 +93,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.domain' => 'required|string|max:255',
             'data_pengajuan.ip_address' => ['required', 'ip'],
             'data_pengajuan.nama_aplikasi' => 'required|string|max:255',
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.nama.required' => 'Kolom Nama Lengkap wajib diisi.',
             'data_pengajuan.nip.required' => 'Kolom NIP wajib diisi.',
@@ -116,7 +115,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.nama_aplikasi.required' => 'Kolom Nama Sistem / Aplikasi wajib diisi.',
             'file_pendukung.required' => 'Surat Permohonan Resmi (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
         if (isset($dataPengajuan['domain'])) {
@@ -126,12 +126,7 @@ class UserPengajuanController extends Controller
                                     : $domainInput.'.acehbaratkab.go.id';
         }
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $filePath = $request->file('file_pendukung')->store('dokumen_pengajuan/subdomain', 'local');
-        }
-
-        $pengajuan = $this->simpanPengajuan('SUB', $dataPengajuan, $filePath, Auth::id());
+        $pengajuan = $this->simpanPengajuan('SUB', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
@@ -141,6 +136,7 @@ class UserPengajuanController extends Controller
 
     public function storeHosting(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
         if (isset($dataPengajuan['no_hp'])) {
             $dataPengajuan['no_hp'] = PhoneNumber::normalize($dataPengajuan['no_hp']);
@@ -162,7 +158,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.database_type' => 'required|string|max:255',
             'data_pengajuan.storage_quota' => 'required|string|max:255',
             'data_pengajuan.domain_terkait' => 'nullable|string|max:255',
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.nama.required' => 'Kolom Nama Lengkap wajib diisi.',
             'data_pengajuan.nip.required' => 'Kolom NIP wajib diisi.',
@@ -183,15 +180,11 @@ class UserPengajuanController extends Controller
             'data_pengajuan.storage_quota.required' => 'Kolom Kebutuhan Storage wajib diisi.',
             'file_pendukung.required' => 'Surat Permohonan Resmi (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $filePath = $request->file('file_pendukung')->store('dokumen_pengajuan/hosting', 'local');
-        }
-
-        $pengajuan = $this->simpanPengajuan('HST', $dataPengajuan, $filePath, Auth::id());
+        $pengajuan = $this->simpanPengajuan('HST', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
@@ -201,6 +194,7 @@ class UserPengajuanController extends Controller
 
     public function storeEmail(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
 
         $request->validate([
@@ -216,7 +210,8 @@ class UserPengajuanController extends Controller
                 'max:50',
                 'regex:/^[a-zA-Z0-9._-]+$/',
             ],
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.nama.required' => 'Kolom Nama Lengkap wajib diisi.',
             'data_pengajuan.nip.required' => 'Kolom NIP wajib diisi.',
@@ -229,7 +224,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.usulan_email.regex' => 'Usulan alamat email hanya boleh huruf, angka, titik, garis bawah, dan strip.',
             'file_pendukung.required' => 'Surat Permohonan (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
         $usulanEmail = trim($dataPengajuan['usulan_email'] ?? '');
@@ -239,22 +235,7 @@ class UserPengajuanController extends Controller
             $dataPengajuan['no_hp'] = PhoneNumber::normalize($dataPengajuan['no_hp']);
         }
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $file = $request->file('file_pendukung');
-            $fileName = Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
-            $filePath = $file->storeAs('dokumen_pengajuan/email', $fileName, 'local');
-        }
-
-        try {
-            $pengajuan = $this->simpanPengajuan('EML', $dataPengajuan, $filePath, Auth::id());
-        } catch (\Throwable $e) {
-            if ($filePath) {
-                Storage::disk('local')->delete($filePath);
-            }
-
-            throw $e;
-        }
+        $pengajuan = $this->simpanPengajuan('EML', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
@@ -264,6 +245,7 @@ class UserPengajuanController extends Controller
 
     public function storeTte(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
 
         $request->validate([
@@ -276,7 +258,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.no_hp' => ['required', 'string', 'regex:/^08[0-9]{8,13}$/', 'min:10', 'max:15'],
             'data_pengajuan.email' => 'required|email:rfc,dns|max:150',
             'data_pengajuan.alamat' => 'required|string|max:500',
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.nama.required' => 'Kolom Nama Lengkap wajib diisi.',
             'data_pengajuan.nama.regex' => 'Kolom Nama Lengkap hanya boleh huruf, spasi, titik, dan koma.',
@@ -292,29 +275,15 @@ class UserPengajuanController extends Controller
             'data_pengajuan.alamat.required' => 'Kolom Alamat Domisili wajib diisi.',
             'file_pendukung.required' => 'Dokumen Persyaratan TTE (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
         if (isset($dataPengajuan['no_hp'])) {
             $dataPengajuan['no_hp'] = PhoneNumber::normalize($dataPengajuan['no_hp']);
         }
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $file = $request->file('file_pendukung');
-            $fileName = Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
-            $filePath = $file->storeAs('dokumen_pengajuan/tte', $fileName, 'local');
-        }
-
-        try {
-            $pengajuan = $this->simpanPengajuan('TTE', $dataPengajuan, $filePath, Auth::id());
-        } catch (\Throwable $e) {
-            if ($filePath) {
-                Storage::disk('local')->delete($filePath);
-            }
-
-            throw $e;
-        }
+        $pengajuan = $this->simpanPengajuan('TTE', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
@@ -324,6 +293,7 @@ class UserPengajuanController extends Controller
 
     public function storeCloud(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
 
         $request->validate([
@@ -335,7 +305,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.no_hp' => ['required', 'string', 'regex:/^08[0-9]{8,13}$/', 'min:10', 'max:15'],
             'data_pengajuan.email' => 'required|email:rfc,dns|max:150',
             'data_pengajuan.kapasitas' => 'required|string|max:20',
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.nama.required' => 'Kolom Nama Lengkap wajib diisi.',
             'data_pengajuan.nama.regex' => 'Kolom Nama Lengkap hanya boleh huruf, spasi, titik, dan koma.',
@@ -350,29 +321,15 @@ class UserPengajuanController extends Controller
             'data_pengajuan.kapasitas.max' => 'Kapasitas Penyimpanan maksimal 20 karakter.',
             'file_pendukung.required' => 'Surat Permohonan Akun Cloud (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
         if (isset($dataPengajuan['no_hp'])) {
             $dataPengajuan['no_hp'] = PhoneNumber::normalize($dataPengajuan['no_hp']);
         }
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $file = $request->file('file_pendukung');
-            $fileName = Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
-            $filePath = $file->storeAs('dokumen_pengajuan/cloud', $fileName, 'local');
-        }
-
-        try {
-            $pengajuan = $this->simpanPengajuan('CLD', $dataPengajuan, $filePath, Auth::id());
-        } catch (\Throwable $e) {
-            if ($filePath) {
-                Storage::disk('local')->delete($filePath);
-            }
-
-            throw $e;
-        }
+        $pengajuan = $this->simpanPengajuan('CLD', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
@@ -382,6 +339,7 @@ class UserPengajuanController extends Controller
 
     public function storeBantuan(Request $request)
     {
+        $this->normalizeFilePendukungInput($request);
         $dataPengajuan = $request->data_pengajuan;
 
         $request->validate([
@@ -393,7 +351,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.no_hp' => ['required', 'string', 'regex:/^08[0-9]{8,13}$/', 'min:10', 'max:15'],
             'data_pengajuan.email_reset' => 'required|email:rfc,dns|max:150',
             'data_pengajuan.deskripsi_kendala' => 'nullable|string|max:1000',
-            'file_pendukung' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
+            'file_pendukung' => 'required|array|min:1|max:5',
+            'file_pendukung.*' => 'required|file|mimes:pdf,png,jpg,jpeg|mimetypes:application/pdf,image/png,image/jpeg|min:10|max:2048',
         ], [
             'data_pengajuan.kategori_bantuan_id.required' => 'Kategori kendala wajib dipilih.',
             'data_pengajuan.kategori_bantuan_id.exists' => 'Pilihan kategori tidak valid.',
@@ -408,7 +367,8 @@ class UserPengajuanController extends Controller
             'data_pengajuan.deskripsi_kendala.max' => 'Deskripsi kendala maksimal 1000 karakter.',
             'file_pendukung.required' => 'Surat Permohonan Bantuan (PDF) wajib diunggah.',
             'file_pendukung.mimes' => 'Format file harus PDF/PNG/JPG/JPEG.',
-            'file_pendukung.max' => 'Ukuran file maksimal 2MB.',
+            'file_pendukung.max' => 'Maksimal 5 berkas pendukung.',
+            'file_pendukung.*.max' => 'Ukuran setiap berkas maksimal 2MB.',
         ]);
 
         if (isset($dataPengajuan['no_hp'])) {
@@ -419,22 +379,7 @@ class UserPengajuanController extends Controller
             $dataPengajuan['email_reset'] = Str::lower(trim($dataPengajuan['email_reset']));
         }
 
-        $filePath = null;
-        if ($request->hasFile('file_pendukung')) {
-            $file = $request->file('file_pendukung');
-            $fileName = Str::uuid().'.'.strtolower($file->getClientOriginalExtension());
-            $filePath = $file->storeAs('dokumen_pengajuan/bantuan', $fileName, 'local');
-        }
-
-        try {
-            $pengajuan = $this->simpanPengajuan('HLP', $dataPengajuan, $filePath, Auth::id());
-        } catch (\Throwable $e) {
-            if ($filePath) {
-                Storage::disk('local')->delete($filePath);
-            }
-
-            throw $e;
-        }
+        $pengajuan = $this->simpanPengajuan('HLP', $dataPengajuan, $request->file('file_pendukung'), Auth::id());
 
         $this->kirimNotifikasiTiketDibuat($pengajuan);
 
